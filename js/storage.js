@@ -190,14 +190,18 @@ TC.storage = (function () {
 
     /* Importe les données de départ (seed.js, fichier local uniquement)
        si cette version n'a jamais été importée. Elles ne remplissent que les jours
-       vides et sont datées « le plus ancien possible » : elles ne remplacent jamais
-       une vraie saisie, ni ici ni sur un autre appareil via la synchro. */
+       vides ou venant d'une version plus ancienne du seed.
+       Elles sont datées par leur version (« 2026-09-29 » → 20260929), bien avant
+       toute vraie date de modification : elles ne remplacent jamais une vraie
+       saisie, mais une version plus récente du seed l'emporte sur une plus
+       ancienne, ici comme sur un autre appareil via la synchro. */
     async applySeed(seed) {
       if (!seed || !seed.version || read(KEYS.seed) === seed.version) return false;
       await loadCache();
+      const stamp = Number(String(seed.version).replace(/\D/g, '')) || 0;
       const missing = {};
       for (const [key, entry] of Object.entries(seed.data || {})) {
-        if (!cache[key]) missing[key] = { ...entry, updatedAt: 0 };
+        if (!cache[key] || cache[key].updatedAt < stamp) missing[key] = { ...entry, updatedAt: stamp };
       }
       mergeInto(cache, missing);
       await persist();
