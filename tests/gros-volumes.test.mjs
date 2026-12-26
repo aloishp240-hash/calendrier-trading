@@ -38,6 +38,9 @@ test('gros journal, coffre local, sauvegarde et liaison d’un second appareil',
       remote = JSON.parse(opts.body).content;
       return Response.json({});
     }
+    if (opts.headers.Accept !== 'application/vnd.github.object+json') {
+      return Response.json({ message: 'format invalide pour un gros fichier' }, { status: 403 });
+    }
     if (!remote) return new Response(null, { status: 404 });
     return Response.json({ sha: 'abc', encoding: 'none', content: '' });
   };

@@ -65,13 +65,15 @@ TC.sync = (function () {
 
   /* ---------- API GitHub ---------- */
   async function api(cfg, path, options = {}) {
+    // Pour les GET Contents, le format objet conserve le SHA même au-delà de 1 Mo.
+    const readFile = (options.method || 'GET') === 'GET' && path.includes('/contents/');
     let res;
     try {
       res = await fetch(apiBase + path, {
         ...options,
         cache: 'no-store',
         headers: {
-          Accept: 'application/vnd.github+json',
+          Accept: readFile ? 'application/vnd.github.object+json' : 'application/vnd.github+json',
           Authorization: `Bearer ${cfg.token}`,
           'X-GitHub-Api-Version': '2022-11-28',
           ...(options.body ? { 'Content-Type': 'application/json' } : {})
