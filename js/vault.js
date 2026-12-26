@@ -18,7 +18,17 @@ TC.vault = (function () {
   const dec = new TextDecoder();
 
   const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  // Un argument par octet dépasserait la pile sur les gros historiques.
+  // Les blocs intermédiaires font un multiple de trois octets (aucun remplissage).
+  function b64(buf) {
+    const bytes = new Uint8Array(buf);
+    const step = 3 * 4096;
+    const blocks = [];
+    for (let i = 0; i < bytes.length; i += step) {
+      blocks.push(btoa(String.fromCharCode(...bytes.subarray(i, i + step))));
+    }
+    return blocks.join('');
+  }
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   let dataKey = null;          // présente en mémoire uniquement quand c'est déverrouillé
@@ -101,6 +111,7 @@ TC.vault = (function () {
   }
 
   return {
+    bytesToBase64: b64,
     isSupported() { return !!(window.crypto && crypto.subtle); },
     isSetUp() { return !!readMeta(); },
     isUnlocked() { return !!dataKey; },

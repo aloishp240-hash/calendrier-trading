@@ -12,7 +12,7 @@ TC.backup = (function () {
   const APP = 'calendrier-trading';
   const enc = new TextEncoder();
   const dec = new TextDecoder();
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const b64 = TC.vault.bytesToBase64;
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   class BackupError extends Error {

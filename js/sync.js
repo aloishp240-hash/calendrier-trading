@@ -23,7 +23,7 @@ TC.sync = (function () {
 
   const enc = new TextEncoder();
   const dec = new TextDecoder();
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const b64 = TC.vault.bytesToBase64;
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   let config = null;          // { owner, repo, token, key, setupAt, lastSync }
@@ -97,7 +97,16 @@ TC.sync = (function () {
     if (res.status === 404) return { map: null, sha: null };
     if (!res.ok) throw httpError(res);
     const json = await res.json();
-    const text = atob((json.content || '').replace(/\s/g, ''));
+    // Au-delà de 1 Mo, Contents peut omettre le contenu. Lire le blob exact
+    // de cette révision pour conserver le contrôle des conflits lors du PUT.
+    let content = json.content;
+    if (!content && json.encoding === 'none' && json.sha) {
+      const blob = await api(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/blobs/${json.sha}`);
+      if (!blob.ok) throw httpError(blob);
+      content = (await blob.json()).content;
+    }
+    if (!content) throw new SyncError('La copie en ligne est incomplète. Réessaie plus tard.', 'incomplete');
+    const text = atob(content.replace(/\s/g, ''));
     return { map: await decryptMap(text, key), sha: json.sha };
   }
 
